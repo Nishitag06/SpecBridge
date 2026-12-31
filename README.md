@@ -21,7 +21,7 @@
 
 | Layer | Choice | Status |
 | --- | --- | --- |
-| Frontend | Next.js `15.5`, React 19, TypeScript, Tailwind CSS v4 | Phase 1 scaffolded in `frontend/` |
+| Frontend | Next.js `15.5`, React 19, TypeScript, Tailwind CSS v4 | **Done** (Phases 1 & 3 merged in `frontend/`) |
 | Backend API | Python, FastAPI | **Done** in `backend/` |
 | AI Extraction | Gemini API (structured JSON output) | **Implemented** with retry and deterministic fallback |
 | Schema Validation | Pydantic v2 | **Done** |
@@ -37,7 +37,7 @@
 | --- | --- | --- | --- |
 | **Phase 1** | Labhansh Vashisht | Frontend Core, Split-View UI & API Client | **Done** |
 | **Phase 2** | Mohd. Nauman Ali | FastAPI Backend, Gemini Extraction & Proof Verification | **Done** |
-| **Phase 3** | Shambhavi Singh | Interactive Questions, Brief Builder & Export Engine (React/TS) | Pending |
+| **Phase 3** | Shambhavi Singh | Interactive Questions, Brief Builder, Warnings & Export (React/TS) | **Done** (PR #2 merged) |
 | **Phase 4** | Nishita Gupta | Vague-Term Engine, Automated Test Suite & Deployment Config | Pending |
 
 Every teammate owns **distinct technical code** (separate files, zero overlap) plus their own commits so each member can clearly demonstrate and explain their engineering work to judges.
@@ -58,7 +58,7 @@ Every teammate owns **distinct technical code** (separate files, zero overlap) p
 - `frontend/src/components/OriginalRequestPane.tsx` — Sticky verbatim client request pane with interactive quote highlighting and toggle
 - `frontend/src/components/FindingsListPane.tsx` — Filterable `All` / `Confirmed` / `Unclear` / `Missing` tabs, color-coded cards, quote blocks, unverified warnings, and keyboard-accessible selection
 - `frontend/src/components/WorkspaceStates.tsx` — Split-view skeleton loader and error banner with **Retry** / **Preview with demo data**
-- `frontend/src/components/IntegrationSlotsStrip.tsx` — Clean handoff hooks where Phases 3 and 4 mount their real components
+- `frontend/src/components/IntegrationSlotsStrip.tsx` — Legacy handoff placeholder (no longer mounted after PR #2)
 - Verified with `npm --prefix frontend run typecheck` and `npm --prefix frontend run build`
 
 ---
@@ -80,25 +80,16 @@ Every teammate owns **distinct technical code** (separate files, zero overlap) p
 
 ---
 
-### Phase 3 — Interactive Questions, Editable Brief & Export Engine
+### Phase 3 — Interactive Questions, Editable Brief & Warnings UI *(Done)*
 **Owner:** Shambhavi Singh *(Interactive Brief & Export Engineer)*
 
-**Your files:** New components in `frontend/src/components/` + helper in `frontend/src/lib/` *(React / TypeScript)*
+**Completed deliverables (PR #2 — `winniexo/questions`):**
+- `frontend/src/components/ClarificationQuestionsPanel.tsx` — Editable, prioritised (`High`, `Medium`, `Low`) client questions list with add/delete controls, inline client-answer drafts, and copy actions
+- `frontend/src/components/ProjectBriefPanel.tsx` — Editable 8-section project brief & deliverables checklist (marks unresolved fields `To be confirmed`, lets users apply saved question answers into brief sections, toggle/add/edit/remove deliverables, and copy/download the brief)
+- `frontend/src/components/IntelligenceWarningsPanel.tsx` — Displays `vague_terms` plus optional intelligence warning categories (`possible_assumptions`, `missing_dependencies`, `conflicting_requirements`) flagged for human review
+- Updated `Header.tsx`, `FindingsListPane.tsx`, `RequestInputPanel.tsx`, `SpecBridgeWorkspace.tsx`, `samples.ts`, and `analysis.ts` to connect section navigation, `New Request` reset, and the extended optional contract fields
 
-**Technical deliverables:**
-- `frontend/src/components/QuestionsPanel.tsx` — Interactive client questions module powered by `data.questions`:
-  - Priority badges (`High`, `Medium`, `Low`) and sort/filter by priority
-  - Inline edit, add new question, delete, and checkbox toggle to include/exclude
-  - Click a question's linked `related_item_id` to highlight the matching finding in Phase 1's split view
-  - One-click **Copy selected questions** button with copied confirmation state
-- `frontend/src/components/BriefBuilderPanel.tsx` — Editable project brief & deliverables checklist powered by `data.items` and `data.brief`:
-  - Build checklist strictly from `Confirmed` items; render every `Unclear` / `Missing` field explicitly as **`To be confirmed`**
-  - Human-oversight controls: edit an item's wording, delete an item, or manually re-label status (`Confirmed` ↔ `Unclear` ↔ `Missing`) with live brief recalculation (lift editable `items` state cleanly in `SpecBridgeWorkspace.tsx`)
-  - Editable brief summary & acceptance notes field
-- `frontend/src/lib/exportBrief.ts` — Pure TypeScript serializer generating clean Markdown (`.md`) and plain-text (`.txt`) output for **Copy brief** and **Download file** (`Blob` + object URL)
-- Replace the Phase 3 cards inside `IntegrationSlotsStrip.tsx` (or mount right below the split view in `SpecBridgeWorkspace.tsx`)
-
-**Done when:** Users can edit/re-label findings, tweak client questions, see the brief update live (with unresolved fields marked `To be confirmed`), and copy or download both `.md` and `.txt` outputs cleanly.
+**Integration note:** The backend currently returns `vague_terms` plus base `brief` fields (`summary`, `confirmed_deliverables`, `open_decisions`). The extended `warnings` and 8-section `brief` fields are optional in TypeScript, so the live API works cleanly and defaults unpopulated sections to `0` / `To be confirmed` unless Phase 2/4 extends the backend response.
 
 ---
 
@@ -109,7 +100,7 @@ Every teammate owns **distinct technical code** (separate files, zero overlap) p
 
 **Technical deliverables:**
 - `frontend/src/lib/vagueTerms.ts` — Deterministic rule-based vague-term engine (regex word-boundary matching with character offsets and duplicate handling) covering terms like `modern`, `simple`, `clean`, `user-friendly`, `fast`, `quickly`, `ASAP`, `scalable`, `flexible`, `affordable`, `premium`, and `seamless`, returning structured `{ term, explanation, count, category }[]`
-- `frontend/src/components/VagueTermsPanel.tsx` — Interactive panel replacing the Phase 4 slot in `IntegrationSlotsStrip.tsx` showing detected vague terms, occurrence count, why each term is risky, and a suggested concrete replacement; merges/deduplicates backend `data.vague_terms` with local rule matches
+- `frontend/src/components/VagueTermsPanel.tsx` — Interactive panel (or upgrade to the *Vague Wording Detected* card inside `IntelligenceWarningsPanel.tsx`) showing detected vague terms, occurrence count, why each term is risky, and a suggested concrete replacement; merges/deduplicates backend `data.vague_terms` with local rule matches
 - `tests/sample_requests.json` & automated contract test script (`backend/tests/test_analyze.py` using `pytest` + `TestClient`, or `scripts/smoke_test.mjs`) testing **6–8 anonymised requests** plus edge cases (empty input, `<10` chars, `>5,000` chars, malformed AI response fallback, unverified-quote downgrade)
 - **Deployment & release engineering:**
   - `backend/render.yaml` (or `Dockerfile` / verified start command) for Render deployment
@@ -124,12 +115,13 @@ Every teammate owns **distinct technical code** (separate files, zero overlap) p
 
 | Area / File | Owner | Notes |
 | --- | --- | --- |
-| `frontend/src/components/Header.tsx`, `RequestInputPanel.tsx`, `OriginalRequestPane.tsx`, `FindingsListPane.tsx`, `WorkspaceStates.tsx` | Labhansh (Phase 1) | Already built |
-| `frontend/src/lib/analyzeClient.ts`, `samples.ts`, `frontend/src/types/analysis.ts` | Labhansh (Phase 1) | Change contract only with team agreement |
-| `backend/*` (except `backend/tests/` & `render.yaml`) | Mohd. Nauman Ali (Phase 2) | New folder |
-| `frontend/src/components/QuestionsPanel.tsx`, `BriefBuilderPanel.tsx`, `frontend/src/lib/exportBrief.ts` | Shambhavi Singh (Phase 3) | New files |
-| `frontend/src/components/VagueTermsPanel.tsx`, `frontend/src/lib/vagueTerms.ts`, `tests/*`, `backend/tests/*`, `backend/render.yaml`, `docs/*` | Nishita Gupta (Phase 4) | New files |
-| `frontend/src/components/SpecBridgeWorkspace.tsx` & `IntegrationSlotsStrip.tsx` | Shared mount point | Keep PR edits small when mounting Phases 3 & 4 |
+| `frontend/src/components/Header.tsx`, `RequestInputPanel.tsx`, `OriginalRequestPane.tsx`, `FindingsListPane.tsx`, `WorkspaceStates.tsx` | Labhansh (Phase 1) & Shambhavi (Phase 3 polish) | Merged in `main` |
+| `frontend/src/lib/analyzeClient.ts`, `samples.ts`, `frontend/src/types/analysis.ts` | Labhansh (Phase 1) & Shambhavi (Phase 3) | Change contract only with team agreement |
+| `backend/*` (except `backend/tests/` & `render.yaml`) | Mohd. Nauman Ali (Phase 2) | Merged in PR #1 |
+| `frontend/src/components/ClarificationQuestionsPanel.tsx`, `ProjectBriefPanel.tsx`, `IntelligenceWarningsPanel.tsx` | Shambhavi Singh (Phase 3) | Merged in PR #2 |
+| `frontend/src/components/VagueTermsPanel.tsx`, `frontend/src/lib/vagueTerms.ts`, `tests/*`, `backend/tests/*`, `backend/render.yaml`, `docs/*` | Nishita Gupta (Phase 4) | Pending PR |
+| `frontend/src/components/SpecBridgeWorkspace.tsx` | Shared mount point | Keep PR edits small |
+| `frontend/src/components/IntegrationSlotsStrip.tsx` | Unused legacy slot | Safe to remove during cleanup |
 
 ---
 
@@ -222,9 +214,9 @@ Set `NEXT_PUBLIC_API_URL=http://localhost:8001` in `frontend/.env.local`, then r
 
 ## Integration Checkpoints (Before 1 Jan, 10:00 AM IST)
 
-1. **Build status:** Phases 1 and 2 are complete. Phase 3 builds Questions/Brief/Export in `frontend/` using existing mock data; Phase 4 builds `vagueTerms.ts`, `VagueTermsPanel.tsx`, and the automated test suite.
-2. **Wire Everything Together:** Mount `QuestionsPanel`, `BriefBuilderPanel`, and `VagueTermsPanel` into `SpecBridgeWorkspace.tsx`; set `NEXT_PUBLIC_API_URL` to the live FastAPI server.
-3. **Deploy & Verify:** Deploy backend (Render) + frontend (Vercel), run Nishita's automated tests + 3–5 quick user checks on the live link, fix any blockers.
+1. **Build status:** Phases 1, 2, and 3 are merged into `main` and pass `typecheck`, `next build`, and Python syntax checks. Phase 4 (Nishita) is next.
+2. **Pre-deploy checks:** Verify `GEMINI_MODEL` works with the live `GEMINI_API_KEY` (and confirm whether to populate optional `warnings` / extended `brief` fields on the backend); merge Phase 4 (`vagueTerms.ts` / automated tests / deployment config / `docs/testing-and-disclosures.md`).
+3. **Deploy & Verify:** Deploy backend (Render) + frontend (Vercel) with `ALLOWED_ORIGINS` and `NEXT_PUBLIC_API_URL`, run automated tests + 3–5 quick user checks on the live link in an incognito window, fix any blockers.
 4. **Submit:** Confirm every member has visible commits, verify links open without login/assistance, and submit https://forms.gle/2hFyNPk3v1SWsS3w9 before **1 Jan, 10:00 AM IST**.
 
 ---
@@ -264,6 +256,5 @@ Set `NEXT_PUBLIC_API_URL=http://localhost:8001` in `frontend/.env.local`, then r
 | --- | --- | --- |
 | Labhansh Vashisht | Phase 1 | Built Next.js input workspace, API contract/client, mock mode, sample presets, split-view proof highlighter, filterable findings UI, and loading/error states. |
 | Mohd. Nauman Ali | Phase 2 | Built the FastAPI/Pydantic API, Gemini extraction with retry and fallback, exact-quote verifier, and deterministic missing-decision checklist in `backend/`. |
-| Shambhavi Singh | Phase 3 | *To be filled after PR merge* (`QuestionsPanel`, `BriefBuilderPanel`, `exportBrief.ts`) |
-| Nishita Gupta | Phase 4 | *To be filled after PR merge* (`vagueTerms.ts`, `VagueTermsPanel`, automated tests, Render/Vercel deploy) |
-# SpecBridge
+| Shambhavi Singh | Phase 3 | Built `ClarificationQuestionsPanel` (editable questions + client answer drafts), `ProjectBriefPanel` (8-section editable brief, checklist, apply-answer flow, copy/download), and `IntelligenceWarningsPanel`. |
+| Nishita Gupta | Phase 4 | *To be filled after PR merge* (`vagueTerms.ts`, `VagueTermsPanel`, automated tests, Render/Vercel deploy, testing/disclosures doc) |
