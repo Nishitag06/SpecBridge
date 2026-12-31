@@ -11,6 +11,14 @@
   --color-ink-subtle: #8b939f;
   --color-focus: #1d4ed8;
 
+  /* Mapped to original neutral/ink palette */
+  --color-accent: #14181f;
+  --color-accent-hover: #232a36;
+  --color-accent-soft: #f5f5f2;
+  --color-lavender-bg: #f5f5f2;
+  --color-lavender-border: #e3e2dc;
+  --color-lavender-text: #374151;
+
   /* Semantic finding colors */
   --color-confirmed-text: #0f6e4a;
   --color-confirmed-bg: #ebf7f1;

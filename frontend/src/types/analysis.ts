@@ -1,7 +1,6 @@
 /**
  * Shared API contract for SpecBridge (`POST /api/analyze`).
- * Matches the JSON schema documented in the root README.md so Phases 1–4
- * can develop in parallel and plug together cleanly.
+ * Extended with structured Intelligence/Warnings and 8-section Editable Brief.
  */
 
 export type RequirementStatus = "Confirmed" | "Unclear" | "Missing";
@@ -38,23 +37,46 @@ export interface VagueTerm {
   explanation: string;
 }
 
+export interface IntelligenceWarnings {
+  possible_assumptions: string[];
+  missing_dependencies: string[];
+  conflicting_requirements: string[];
+}
+
 export interface ClarificationQuestion {
   id: string;
   priority: QuestionPriority;
   question: string;
   related_item_id: string | null;
+  answer?: string;
+}
+
+export interface DeliverableChecklistItem {
+  id: string;
+  label: string;
+  checked: boolean;
+  confirmed: boolean;
 }
 
 export interface DraftBrief {
   summary: string;
   confirmed_deliverables: string[];
   open_decisions: string[];
+  project_overview?: string;
+  confirmed_scope?: string[];
+  functional_requirements?: string[];
+  constraints?: string;
+  timeline?: string;
+  responsibilities?: string;
+  definition_of_done?: string;
+  deliverables_checklist?: DeliverableChecklistItem[];
 }
 
 export interface AnalyzeResponse {
   original_text: string;
   items: RequirementItem[];
   vague_terms: VagueTerm[];
+  warnings?: IntelligenceWarnings;
   questions: ClarificationQuestion[];
   brief: DraftBrief;
 }

@@ -75,29 +75,47 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
         {
           id: "req-7",
           category: "integration",
-          label: "Payment gateway provider",
+          label: "Payment service/provider",
           status: "Missing",
           quote: null,
           quote_verified: false,
-          reason: "Payments are requested, but no provider (e.g., Razorpay, Stripe) is named.",
+          reason: "Payments are requested, but no provider (e.g., Stripe, Razorpay, PayPal) is named.",
         },
         {
           id: "req-8",
-          category: "content",
-          label: "Product catalog & copy ownership",
+          category: "deliverable",
+          label: "Number of pages",
           status: "Missing",
           quote: null,
           quote_verified: false,
-          reason: "The request does not state who supplies product photos, prices, and descriptions.",
+          reason: "Page count and sitemap (e.g., Home, Catalog, Product, Cart, Checkout, Account) are not specified.",
         },
         {
           id: "req-9",
-          category: "constraint",
-          label: "Budget range & acceptance criteria",
+          category: "responsibility",
+          label: "Content responsibilities",
           status: "Missing",
           quote: null,
           quote_verified: false,
-          reason: "No budget limit or definition of done is mentioned.",
+          reason: "The request does not state who supplies product photos, pricing, and written descriptions.",
+        },
+        {
+          id: "req-10",
+          category: "feature",
+          label: "Specific admin dashboard permissions",
+          status: "Missing",
+          quote: null,
+          quote_verified: false,
+          reason: "Admin capabilities (orders, inventory, refunds, user management, analytics) are not defined.",
+        },
+        {
+          id: "req-11",
+          category: "constraint",
+          label: "Definition of completion",
+          status: "Missing",
+          quote: null,
+          quote_verified: false,
+          reason: "No acceptance criteria, testing sign-off, or launch checklist is mentioned.",
         },
       ],
       vague_terms: [
@@ -110,52 +128,93 @@ export const SAMPLE_PRESETS: SamplePreset[] = [
           explanation: "Replace with a concrete launch date or sprint timeline.",
         },
       ],
+      warnings: {
+        possible_assumptions: [
+          "Assuming standard email/password login (social login or SSO was not requested).",
+          "Assuming a single currency and standard checkout flow without subscriptions.",
+          "Assuming the client will provide product catalog data and images.",
+        ],
+        missing_dependencies: [
+          "Payment gateway account credentials and supported currencies.",
+          "Domain, hosting environment, and SSL/deployment ownership.",
+          "Product catalog data, tax rules, and shipping methods.",
+        ],
+        conflicting_requirements: [
+          "'Quickly' delivery expectation vs. full e-commerce scope (login + payments + admin dashboard) — timeline may require phased MVP delivery.",
+        ],
+      },
       questions: [
         {
           id: "q-1",
           priority: "High",
-          question: "Which payment provider should we integrate (e.g., Razorpay, Stripe)?",
-          related_item_id: "req-7",
+          question: "When do you need the website delivered?",
+          related_item_id: "req-6",
         },
         {
           id: "q-2",
           priority: "High",
-          question: "What exact launch date or deadline do you mean by 'quickly'?",
-          related_item_id: "req-6",
+          question: "Which payment service should we integrate?",
+          related_item_id: "req-7",
         },
         {
           id: "q-3",
           priority: "Medium",
-          question: "Can you share 2–3 websites that feel 'modern' to you?",
+          question: "Which websites represent the design style you want?",
           related_item_id: "req-5",
         },
         {
           id: "q-4",
           priority: "Medium",
-          question: "What specific actions should the admin dashboard support?",
-          related_item_id: "req-4",
+          question: "What actions should administrators be able to perform?",
+          related_item_id: "req-10",
         },
         {
           id: "q-5",
           priority: "Low",
-          question: "Who will provide product photos, pricing, and written descriptions?",
+          question: "How many pages are required?",
           related_item_id: "req-8",
         },
       ],
       brief: {
         summary: "To be confirmed",
-        confirmed_deliverables: [
-          "Online shopping (e-commerce) website",
+        project_overview:
+          "Build an e-commerce website with user login, payment functionality, and an admin dashboard. Design direction and delivery timeline are To be confirmed.",
+        confirmed_scope: [
+          "E-commerce website",
           "User login functionality",
           "Payment functionality",
           "Admin dashboard",
         ],
+        confirmed_deliverables: [
+          "E-commerce website",
+          "User login functionality",
+          "Payment functionality",
+          "Admin dashboard",
+        ],
+        functional_requirements: [
+          "Customer login system (exact auth methods: To be confirmed)",
+          "Payment processing integration (provider: To be confirmed)",
+          "Admin dashboard (specific permissions: To be confirmed)",
+        ],
+        constraints: "To be confirmed",
+        timeline: "To be confirmed (client requested 'quickly')",
+        responsibilities: "To be confirmed (content & product data ownership undefined)",
+        definition_of_done: "To be confirmed",
         open_decisions: [
           "Design style ('modern')",
           "Delivery timeline ('quickly')",
-          "Payment gateway provider",
-          "Product catalog & copy ownership",
-          "Budget range & acceptance criteria",
+          "Payment service/provider",
+          "Number of pages",
+          "Content responsibilities",
+          "Specific admin dashboard permissions",
+          "Definition of completion",
+        ],
+        deliverables_checklist: [
+          { id: "del-1", label: "E-commerce website storefront", checked: false, confirmed: true },
+          { id: "del-2", label: "User login & authentication module", checked: false, confirmed: true },
+          { id: "del-3", label: "Payment integration (provider: To be confirmed)", checked: false, confirmed: true },
+          { id: "del-4", label: "Admin dashboard (permissions: To be confirmed)", checked: false, confirmed: true },
+          { id: "del-5", label: "Final page list & content sign-off (To be confirmed)", checked: false, confirmed: false },
         ],
       },
     },
@@ -568,19 +627,75 @@ export function buildCustomMockResponse(rawText: string): AnalyzeResponse {
     });
   });
 
+  const confirmedItems = items.filter((i) => i.status === "Confirmed");
+  const openItems = items.filter((i) => i.status !== "Confirmed");
+
+  const possibleAssumptions: string[] = [];
+  const missingDependencies: string[] = [];
+  const conflictingRequirements: string[] = [];
+
+  if (/\b(payment|payments|checkout|stripe|billing)\b/i.test(cleaned)) {
+    missingDependencies.push("Payment provider credentials, currency, and refund/tax rules are not specified.");
+    possibleAssumptions.push("Assuming one-time checkout payments unless recurring billing is requested.");
+  }
+  if (/\b(login|auth|account|sign in|signup)\b/i.test(cleaned)) {
+    possibleAssumptions.push("Assuming standard email/password authentication unless SSO/OAuth is requested.");
+  }
+  if (/\b(admin|dashboard)\b/i.test(cleaned)) {
+    missingDependencies.push("Specific admin roles, permissions, and moderation actions are undefined.");
+  }
+  if (foundVague.some((v) => ["quickly", "fast", "asap"].includes(v.term.toLowerCase())) && confirmedItems.length >= 2) {
+    conflictingRequirements.push(
+      "Urgent delivery language ('quickly'/'ASAP') alongside multi-feature scope may require a phased MVP."
+    );
+  }
+  if (foundVague.some((v) => v.term.toLowerCase() === "simple") && /\b(scalable|enterprise|dashboard|e-commerce|analytics)\b/i.test(cleaned)) {
+    conflictingRequirements.push(
+      "'Simple' expectation paired with complex operational features — clarify what stays out of v1."
+    );
+  }
+  if (possibleAssumptions.length === 0) {
+    possibleAssumptions.push("Assuming standard web responsiveness and single-language English UI unless stated otherwise.");
+  }
+  if (missingDependencies.length === 0) {
+    missingDependencies.push("Hosting, domain access, and third-party API credentials are not specified.");
+  }
+
   return {
     original_text: cleaned,
     items,
     vague_terms: foundVague,
+    warnings: {
+      possible_assumptions: possibleAssumptions,
+      missing_dependencies: missingDependencies,
+      conflicting_requirements: conflictingRequirements,
+    },
     questions,
     brief: {
       summary: "To be confirmed",
-      confirmed_deliverables: items
-        .filter((i) => i.status === "Confirmed")
-        .map((i) => i.label),
-      open_decisions: items
-        .filter((i) => i.status !== "Confirmed")
-        .map((i) => i.label),
+      project_overview:
+        confirmedItems.length > 0
+          ? `Project based on confirmed client statements (${confirmedItems.map((i) => i.label).join("; ")}). Unresolved details remain To be confirmed.`
+          : "To be confirmed",
+      confirmed_scope: confirmedItems.map((i) => i.label),
+      confirmed_deliverables: confirmedItems.map((i) => i.label),
+      functional_requirements:
+        confirmedItems.length > 0
+          ? confirmedItems.map((i) => `${i.label} (implementation details: To be confirmed)`)
+          : ["To be confirmed"],
+      constraints: "To be confirmed",
+      timeline: foundVague.some((v) => ["quickly", "fast", "asap"].includes(v.term.toLowerCase()))
+        ? "To be confirmed (urgent wording used without a date)"
+        : "To be confirmed",
+      responsibilities: "To be confirmed",
+      definition_of_done: "To be confirmed",
+      open_decisions: openItems.map((i) => i.label),
+      deliverables_checklist: confirmedItems.map((item, idx) => ({
+        id: `del-${idx + 1}`,
+        label: item.label,
+        checked: false,
+        confirmed: true,
+      })),
     },
   };
 }
