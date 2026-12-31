@@ -22,9 +22,9 @@
 | Layer | Choice | Status |
 | --- | --- | --- |
 | Frontend | Next.js `15.5`, React 19, TypeScript, Tailwind CSS v4 | Phase 1 scaffolded in `frontend/` |
-| Backend API | Python, FastAPI | Phase 2 to build in `backend/` |
-| AI Extraction | Gemini API (structured JSON output) | Phase 2 |
-| Schema Validation | Pydantic | Phase 2 |
+| Backend API | Python, FastAPI | **Done** in `backend/` |
+| AI Extraction | Gemini API (structured JSON output) | **Implemented** with retry and deterministic fallback |
+| Schema Validation | Pydantic v2 | **Done** |
 | Rule Engine & Automated Tests | TypeScript + Python (`pytest` / smoke test script) | Phase 4 |
 | Deployment | Vercel (frontend) + Render (backend) | Phase 4 |
 | Storage | None required (stateless for Round 2) | — |
@@ -36,7 +36,7 @@
 | Phase | Owner | Technical Track | Status |
 | --- | --- | --- | --- |
 | **Phase 1** | Labhansh Vashisht | Frontend Core, Split-View UI & API Client | **Done** |
-| **Phase 2** | Mohd. Nauman Ali | FastAPI Backend, Gemini Extraction & Proof Verification | Pending |
+| **Phase 2** | Mohd. Nauman Ali | FastAPI Backend, Gemini Extraction & Proof Verification | **Done** |
 | **Phase 3** | Shambhavi Singh | Interactive Questions, Brief Builder & Export Engine (React/TS) | Pending |
 | **Phase 4** | Nishita Gupta | Vague-Term Engine, Automated Test Suite & Deployment Config | Pending |
 
@@ -68,15 +68,15 @@ Every teammate owns **distinct technical code** (separate files, zero overlap) p
 
 **Your folder:** `backend/` *(Python / FastAPI / Gemini / Pydantic)*
 
-**Technical deliverables:**
-- `backend/main.py` — FastAPI app with `GET /health` and `POST /api/analyze`, CORS configured for local dev + Vercel URL, and request size validation (`10–5,000` chars)
+**Implemented deliverables:**
+- `backend/main.py` — FastAPI app with `GET /health` and `POST /api/analyze`, CORS for local frontend origins and Vercel deployments, and request bounds (`10–5,000` chars)
 - `backend/schemas.py` — Strict Pydantic v2 models matching the Shared API Contract below (`AnalyzeRequest`, `AnalyzeResponse`, `RequirementItem`, `VagueTerm`, `ClarificationQuestion`, `DraftBrief`)
-- `backend/extractor.py` — Gemini API integration (API key read from `.env` on server only) with prompt instructions to extract deliverables, features, constraints, dates, and responsibilities without inventing facts; include 1 retry + clean HTTP error fallback if AI returns malformed JSON
-- `backend/verifier.py` — **Exact-quote verification algorithm** (whitespace/case normalization + substring/span match): if a `Confirmed` or `Unclear` quote does not appear in `original_text`, set `quote_verified = false` and downgrade `Confirmed` → `Unclear` (never ship an unverified fact)
-- `backend/missing_checklist.py` — Deterministic checklist engine that checks for absent key decisions (deadline, budget/scope limits, content owner, target users, acceptance criteria, third-party integrations) and appends them strictly as `Missing`
-- `backend/requirements.txt` & `backend/.env.example` — Reproducible dependencies and env template (`GEMINI_API_KEY`, `ALLOWED_ORIGINS`)
+- `backend/extractor.py` — Gemini structured JSON extraction; reads `GEMINI_API_KEY` from the backend `.env`, retries once on provider or malformed-response errors, then uses deterministic extraction as a safe fallback. Deterministic extraction also runs when no API key is configured.
+- `backend/verifier.py` — Exact-quote verification using case and whitespace normalization. Unverified `Confirmed` findings are downgraded to `Unclear`; `Missing` findings always have a null quote and `quote_verified: false`.
+- `backend/missing_checklist.py` — Deterministic missing-decision checks for deadlines, budget/scope, content ownership, target users, acceptance criteria, and integrations. It also asks for a payment or SMS provider when those capabilities are requested without a named provider.
+- `backend/requirements.txt` and `backend/.env.example` — Backend dependencies and environment variable template (`GEMINI_API_KEY`, `GEMINI_MODEL`, `ALLOWED_ORIGINS`)
 
-**Done when:** `POST /api/analyze` runs locally and returns verified, schema-valid JSON for all 3 sample requests and custom pasted text, and setting `NEXT_PUBLIC_API_URL` in `frontend/.env.local` connects end-to-end.
+**Status:** `GET /health` and `POST /api/analyze` run locally, and the frontend connects to the API. The fallback, quote verifier, checklist, schema, and request bounds have been smoke-checked. Gemini uses the configured API key and falls back to deterministic extraction when the key is missing or an upstream response fails.
 
 ---
 
@@ -199,25 +199,30 @@ All four phases build against this exact schema:
 
 ## Quick Local Setup
 
-### Frontend (ready now — runs in local mock mode until Phase 2 connects)
+Run the backend and frontend in separate terminals.
+
+### Backend (Phase 2 — ready locally)
+```bash
+cd backend
+python -m venv .venv
+.venv/bin/pip install -r requirements.txt
+test -f .env || cp .env.example .env
+.venv/bin/uvicorn main:app --reload --port 8001
+```
+
+### Frontend
 ```bash
 cd frontend
 npm install
-npm run dev
+test -f .env.local || cp .env.example .env.local
 ```
-Open `http://localhost:3000`.
-
-### Connect Phase 2 Backend (once ready)
-```bash
-cp frontend/.env.example frontend/.env.local
-# Set NEXT_PUBLIC_API_URL=http://localhost:8000 (or the deployed Render URL)
-```
+Set `NEXT_PUBLIC_API_URL=http://localhost:8001` in `frontend/.env.local`, then run `npm run dev` and open the URL printed by Next.js. The backend allows local frontend origins on any port, so Next.js can use `3000`, `3001`, or another available port. Keep `backend/.env` out of version control. For deployment, set `NEXT_PUBLIC_API_URL` to the Render backend URL.
 
 ---
 
 ## Integration Checkpoints (Before 1 Jan, 10:00 AM IST)
 
-1. **Parallel Build (Now):** Nauman builds `backend/`, Shambhavi builds Questions/Brief/Export in `frontend/` (using existing mock data), and Nishita builds `vagueTerms.ts` + `VagueTermsPanel.tsx` + automated test suite.
+1. **Build status:** Phases 1 and 2 are complete. Phase 3 builds Questions/Brief/Export in `frontend/` using existing mock data; Phase 4 builds `vagueTerms.ts`, `VagueTermsPanel.tsx`, and the automated test suite.
 2. **Wire Everything Together:** Mount `QuestionsPanel`, `BriefBuilderPanel`, and `VagueTermsPanel` into `SpecBridgeWorkspace.tsx`; set `NEXT_PUBLIC_API_URL` to the live FastAPI server.
 3. **Deploy & Verify:** Deploy backend (Render) + frontend (Vercel), run Nishita's automated tests + 3–5 quick user checks on the live link, fix any blockers.
 4. **Submit:** Confirm every member has visible commits, verify links open without login/assistance, and submit https://forms.gle/2hFyNPk3v1SWsS3w9 before **1 Jan, 10:00 AM IST**.
@@ -258,7 +263,7 @@ cp frontend/.env.example frontend/.env.local
 | Member | Phase Owned | Technical Contribution Summary |
 | --- | --- | --- |
 | Labhansh Vashisht | Phase 1 | Built Next.js input workspace, API contract/client, mock mode, sample presets, split-view proof highlighter, filterable findings UI, and loading/error states. |
-| Mohd. Nauman Ali | Phase 2 | *To be filled after PR merge* (`backend/`: FastAPI, Pydantic, Gemini, verifier, missing checklist) |
+| Mohd. Nauman Ali | Phase 2 | Built the FastAPI/Pydantic API, Gemini extraction with retry and fallback, exact-quote verifier, and deterministic missing-decision checklist in `backend/`. |
 | Shambhavi Singh | Phase 3 | *To be filled after PR merge* (`QuestionsPanel`, `BriefBuilderPanel`, `exportBrief.ts`) |
 | Nishita Gupta | Phase 4 | *To be filled after PR merge* (`vagueTerms.ts`, `VagueTermsPanel`, automated tests, Render/Vercel deploy) |
 # SpecBridge
