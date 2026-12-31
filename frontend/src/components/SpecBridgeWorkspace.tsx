@@ -2,10 +2,12 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CheckCircle2, CircleDashed, HelpCircle } from "lucide-react";
+import { ClarificationQuestionsPanel } from "@/components/ClarificationQuestionsPanel";
 import { FindingsListPane } from "@/components/FindingsListPane";
 import { Header } from "@/components/Header";
-import { IntegrationSlotsStrip } from "@/components/IntegrationSlotsStrip";
+import { IntelligenceWarningsPanel } from "@/components/IntelligenceWarningsPanel";
 import { OriginalRequestPane } from "@/components/OriginalRequestPane";
+import { ProjectBriefPanel } from "@/components/ProjectBriefPanel";
 import { RequestInputPanel } from "@/components/RequestInputPanel";
 import { ErrorBanner, SplitViewSkeleton } from "@/components/WorkspaceStates";
 import {
@@ -17,7 +19,7 @@ import {
   MIN_REQUEST_LENGTH,
 } from "@/lib/analyzeClient";
 import type { SamplePreset } from "@/lib/samples";
-import type { AnalyzeResult } from "@/types/analysis";
+import type { AnalyzeResult, ClarificationQuestion } from "@/types/analysis";
 
 type MobilePane = "findings" | "original";
 
@@ -29,8 +31,13 @@ export function SpecBridgeWorkspace() {
   const [apiError, setApiError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [result, setResult] = useState<AnalyzeResult | null>(null);
+  const [questions, setQuestions] = useState<ClarificationQuestion[]>([]);
   const [activeItemId, setActiveItemId] = useState<string | null>(null);
   const [mobilePane, setMobilePane] = useState<MobilePane>("findings");
+
+  useEffect(() => {
+    setQuestions(result ? result.data.questions : []);
+  }, [result]);
 
   const abortControllerRef = useRef<AbortController | null>(null);
   const resultsRef = useRef<HTMLDivElement | null>(null);
@@ -140,7 +147,7 @@ export function SpecBridgeWorkspace() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <Header />
+      <Header hasResults={Boolean(result)} onReset={handleClear} />
 
       <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 py-6 sm:px-6 sm:py-8">
         <RequestInputPanel
@@ -226,7 +233,10 @@ export function SpecBridgeWorkspace() {
               </div>
 
               {/* Split-view results layout */}
-              <div className="grid gap-5 lg:grid-cols-[minmax(0,0.88fr)_minmax(0,1.12fr)]">
+              <div
+                id="analysis-section"
+                className="grid gap-5 lg:grid-cols-[minmax(0,0.88fr)_minmax(0,1.12fr)]"
+              >
                 <div className={mobilePane === "original" ? "block" : "hidden lg:block"}>
                   <OriginalRequestPane
                     originalText={result.data.original_text}
@@ -246,8 +256,24 @@ export function SpecBridgeWorkspace() {
                 </div>
               </div>
 
-              {/* Contract handoff slots for Phases 3 & 4 */}
-              <IntegrationSlotsStrip data={result.data} />
+              {/* Intelligence & Warnings Panel */}
+              <IntelligenceWarningsPanel
+                vagueTerms={result.data.vague_terms}
+                warnings={result.data.warnings}
+              />
+
+              {/* Prioritized Clarification Questions */}
+              <ClarificationQuestionsPanel
+                questions={questions}
+                onChangeQuestions={setQuestions}
+              />
+
+              {/* Editable 8-Section Project Brief & Deliverables Checklist */}
+              <ProjectBriefPanel
+                initialBrief={result.data.brief}
+                originalRequest={result.data.original_text}
+                questions={questions}
+              />
             </>
           )}
 
