@@ -7,6 +7,7 @@ import { Header } from "@/components/Header";
 import { IntegrationSlotsStrip } from "@/components/IntegrationSlotsStrip";
 import { OriginalRequestPane } from "@/components/OriginalRequestPane";
 import { RequestInputPanel } from "@/components/RequestInputPanel";
+import { VagueTermsPanel } from "@/components/VagueTermsPanel";
 import { ErrorBanner, SplitViewSkeleton } from "@/components/WorkspaceStates";
 import {
   AnalyzeError,
@@ -234,6 +235,7 @@ export function SpecBridgeWorkspace() {
                     activeItemId={activeItemId}
                     onSelectItemById={setActiveItemId}
                   />
+                  <VagueTermsPanel originalText={result.data.original_text} />
                 </div>
 
                 <div className={mobilePane === "findings" ? "block" : "hidden lg:block"}>
